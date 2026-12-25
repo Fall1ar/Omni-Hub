@@ -1,11 +1,12 @@
 """Импорт локальных и удалённых манифестов плагинов в реестр."""
 
 import argparse
+import http.client
 import json
 import logging
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -172,10 +173,10 @@ def _validate_manifest_url(url: str) -> None:
         raise ValueError("Не указывайте логин или пароль в URL манифеста")
 
 
-def _open_manifest_url(url: str, timeout: float) -> Any:
+def _open_manifest_url(url: str, timeout: float) -> http.client.HTTPResponse:
     opener = build_opener(_NoRedirectHandler)
     request = Request(url, headers={"Accept": "application/json"})
-    return opener.open(request, timeout=timeout)
+    return cast(http.client.HTTPResponse, opener.open(request, timeout=timeout))
 
 
 def _download_manifest(
