@@ -59,8 +59,15 @@ spent the machine stops (or moves to the paid plan). The app is a single contain
    flyctl deploy
    flyctl status
    ```
-5. Open the printed `https://<app>.fly.dev` URL and check `/health` returns `{"status":"ok"}`,
-   then `/api/stats` and `/mcp`. Add a custom domain in the Fly dashboard if you want one.
+5. Open the printed `https://<app>.fly.dev` URL and check:
+   - `/health` returns `{"status":"ok"}` — the process is up;
+   - `/ready` returns `{"status":"ready"}` — the database is reachable and migrated;
+   - `/api/stats` returns counters (it starts at zero until you import plugins);
+   - `/mcp` answers an MCP `initialize` handshake.
+
+   Fly uses `/ready` as its health check, so traffic is not sent to a machine whose
+   database is unreachable. `/health` stays for liveness and for the image's own
+   `HEALTHCHECK`. Add a custom domain in the Fly dashboard if you want one.
 
 `fly.toml` from `flyctl launch` is enough for this image: it must keep `internal_port = 8000`,
 use `Dockerfile`, and include a health check on `/health`. Set `min_machines_running = 0`
