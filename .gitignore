@@ -22,3 +22,6 @@ omni_hub.db
 .idea/
 .vscode/
 .DS_Store
+.neon
+node_modules/
+.env.local

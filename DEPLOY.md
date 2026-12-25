@@ -111,7 +111,7 @@ and set `DATABASE_URL=sqlite:////data/omni_hub.db`. Migrations still run on boot
 1. Sign up at <https://render.com> — no credit card needed for the free tier.
 2. **New → Web Service** → connect the public repository `Fall1ar/Omni-Hub` → branch `main`.
 3. Runtime: **Docker**. Dockerfile path: `./Dockerfile`, context: `./`.
-4. Health check path: `/ready`. Instance type: **Free** (512 MB).
+4. Health check path: `/health`. Instance type: **Free** (512 MB).
 5. Environment: `DATABASE_URL` = the Neon string from step 1.
 6. **Deploy.** You get `https://<service>.onrender.com`.
 
