@@ -77,11 +77,6 @@ The REST endpoint `GET /api/plugins/{name}/download` returns a metadata-only ZIP
 recently updated record, or the latest upstream release. The Hub stores manifests and metadata, not plugin
 source files, so this archive is not a complete executable plugin package.
 
-## Deploy
-
-See [DEPLOY.md](DEPLOY.md) for a step-by-step guide: hosted PostgreSQL, a public URL, and
-importing plugins from a local folder into the registry.
-
 ## Checks & Tests
 
 ```bash
