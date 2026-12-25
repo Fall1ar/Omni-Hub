@@ -70,6 +70,25 @@ set `min_machines_running = 1` only if you accept that it stays billed.
 Caveat: the free plan is a credit, not an unlimited always-on box. For a marketplace that
 must be reachable at any moment, plan on a paid machine or on Oracle Always Free.
 
+If you skip Neon and run SQLite instead, note that Fly's filesystem is wiped on every
+deploy and restart, so a plain `./omni_hub.db` would lose the registry. Mount a volume and
+point the app at it:
+
+```bash
+flyctl volumes create omni-hub-data --size 1 --region iad
+```
+
+then add to `fly.toml` under `[http_service]`:
+
+```toml
+  [[mounts]]
+    source = "omni-hub-data"
+    destination = "/data"
+```
+
+and set `DATABASE_URL=sqlite:////data/omni_hub.db`. Migrations still run on boot, and
+`/health` is unaffected.
+
 ### Render (alternative)
 
 1. Sign up at <https://render.com> — no credit card needed for the free tier.
