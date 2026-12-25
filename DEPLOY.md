@@ -81,7 +81,7 @@ spent the machine stops (or moves to the paid plan). The app is a single contain
    `HEALTHCHECK`. Add a custom domain in the Fly dashboard if you want one.
 
 `fly.toml` from `flyctl launch` is enough for this image: it must keep `internal_port = 8000`,
-use `Dockerfile`, and include a health check on `/health`. Set `min_machines_running = 0`
+use `Dockerfile`, and health-check `/ready`. Set `min_machines_running = 0`
 (and let it scale to zero) if you want the free machine to sleep when there is no traffic;
 set `min_machines_running = 1` only if you accept that it stays billed.
 
@@ -96,23 +96,23 @@ point the app at it:
 flyctl volumes create omni-hub-data --size 1 --region iad
 ```
 
-then add to `fly.toml` under `[http_service]`:
+then add a top-level `[[mounts]]` block to `fly.toml` (it is not part of `[http_service]`):
 
 ```toml
-  [[mounts]]
-    source = "omni-hub-data"
-    destination = "/data"
+[[mounts]]
+  source = "omni-hub-data"
+  destination = "/data"
 ```
 
 and set `DATABASE_URL=sqlite:////data/omni_hub.db`. Migrations still run on boot, and
-`/health` is unaffected.
+`/ready` starts passing once the schema exists.
 
 ### Render (alternative)
 
 1. Sign up at <https://render.com> — no credit card needed for the free tier.
 2. **New → Web Service** → connect the public repository `Fall1ar/Omni-Hub` → branch `main`.
 3. Runtime: **Docker**. Dockerfile path: `./Dockerfile`, context: `./`.
-4. Health check path: `/health`. Instance type: **Free** (512 MB).
+4. Health check path: `/ready`. Instance type: **Free** (512 MB).
 5. Environment: `DATABASE_URL` = the Neon string from step 1.
 6. **Deploy.** You get `https://<service>.onrender.com`.
 

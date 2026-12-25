@@ -8,6 +8,12 @@ primary_region = "iad"
 [env]
   PORT = "8000"
 
+# Persistent storage for SQLite. Skip this block (and the volume) if you use Neon
+# PostgreSQL, otherwise the registry is wiped on every deploy and restart.
+# [[mounts]]
+#   source = "omni-hub-data"
+#   destination = "/data"
+
 [http_service]
   internal_port = 8000
   force_https = true
@@ -15,12 +21,6 @@ primary_region = "iad"
   auto_start_machines = true
   min_machines_running = 0
   processes = ["app"]
-
-  # Readiness: the DB must be reachable and migrated, otherwise Fly stops sending
-  # traffic to this machine. /health only proves the process is alive.
-  # [[mounts]]
-  #   source = "omni-hub-data"
-  #   destination = "/data"
 
   [http_service.checks]
     path = "/ready"
