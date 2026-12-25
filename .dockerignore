@@ -1,0 +1,9 @@
+.git
+.github
+.mypy_cache
+.venv
+__pycache__
+*.pyc
+*.db
+*.egg-info
+tests
