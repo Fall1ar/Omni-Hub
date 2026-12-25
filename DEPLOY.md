@@ -34,6 +34,17 @@ into an MCP endpoint that any AI client can connect to.
 The image runs `alembic upgrade head` before starting uvicorn, so the schema is created
 on the first boot. No separate migration job is needed.
 
+### How the image behaves
+
+The container starts as `root` only long enough to fix the ownership of `/data` (Fly
+volumes are root-owned) and then drops to the unprivileged `appuser` via `setpriv`.
+The default `DATABASE_URL` is `sqlite:////data/omni_hub.db`, so `docker run` works without
+any secrets; without a volume that file is ephemeral and disappears with the container.
+For anything persistent set `DATABASE_URL` to Neon (recommended) or mount a volume at
+`/data` and keep the SQLite URL.
+
+`/ready` checks the database, `/health` only checks that the process answers.
+
 ### Fly.io (recommended, free plan)
 
 Fly runs this Docker image as-is and gives it a public URL plus a custom domain. The free
