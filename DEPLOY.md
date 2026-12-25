@@ -20,7 +20,7 @@ into an MCP endpoint that any AI client can connect to.
 
 1. Sign up at <https://console.neon.tech> and create a project named `omni-hub`
    (free plan, region near your users).
-2. Copy the **pooled** connection string and append `?sslmode=require`:
+2. Copy the **pooled** connection string and append `?sslmode=require` (required — without it psycopg fails with a certificate permission error):
 
    ```
    postgresql+psycopg://USER:PASSWORD@HOST/omni_hub?sslmode=require
@@ -114,6 +114,11 @@ and set `DATABASE_URL=sqlite:////data/omni_hub.db`. Migrations still run on boot
 4. Health check path: `/health`. Instance type: **Free** (512 MB).
 5. Environment: `DATABASE_URL` = the Neon string from step 1.
 6. **Deploy.** You get `https://<service>.onrender.com`.
+
+**If the deploy fails with `could not open certificate file ... postgresql.crt: Permission denied`:**
+the connection string is missing `?sslmode=require`. Add it to `DATABASE_URL` in Render's
+Environment tab and redeploy. The Docker image also sets `PGSSLMODE=require` and `HOME=/app`
+as a safety net.
 
 The free instance sleeps after 15 minutes without traffic and wakes in about a minute,
 so the first MCP request after a pause is slow. For an always-on instance use a paid
