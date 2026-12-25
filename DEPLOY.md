@@ -8,12 +8,11 @@ into an MCP endpoint that any AI client can connect to.
 
 - **A PostgreSQL database.** [Neon](https://neon.tech) has a free tier, no card, and gives
   you a pooled connection string in about two minutes.
-- **A host that builds a Dockerfile and gives you a public domain.** [Fly.io](https://fly.io)
-  is the recommended host: it runs this Docker image as-is, gives you a public URL and a
-  custom domain, and its free plan needs no payment (a small welcome credit covers the
-  first days, then the machine sleeps when the credit runs out).
-  Render free and Hugging Face Spaces also work but go to sleep after inactivity, so they
-  suit a demo rather than an always-on marketplace.
+- **A host that builds a Dockerfile and gives you a public domain.** With no budget the
+  realistic options are the truly free tiers: **Render Free** (no card, sleeps 15 min),
+  **Hugging Face Spaces** (no card, sleeps), or **Railway** ($5/mo free credit, sleeps).
+  None of them stay awake 24/7 for free — that is the honest limit of zero-budget hosting.
+  Fly.io and Oracle Cloud Always Free are listed below as paid/credit alternatives.
   (Koyeb is no longer the recommendation: Mistral AI bought the company in February 2026,
   so the platform is being folded into Mistral Compute.)
 
@@ -45,7 +44,7 @@ For anything persistent set `DATABASE_URL` to Neon (recommended) or mount a volu
 
 `/ready` checks the database, `/health` only checks that the process answers.
 
-### Fly.io (recommended, free plan)
+### Render (recommended for zero budget)
 
 Fly runs this Docker image as-is and gives it a public URL plus a custom domain. The free
 plan starts with a small welcome credit and needs no payment to try it; when the credit is
@@ -107,7 +106,7 @@ then add a top-level `[[mounts]]` block to `fly.toml` (it is not part of `[http_
 and set `DATABASE_URL=sqlite:////data/omni_hub.db`. Migrations still run on boot, and
 `/ready` starts passing once the schema exists.
 
-### Render (alternative)
+### Fly.io (alternative — needs a card eventually)
 
 1. Sign up at <https://render.com> — no credit card needed for the free tier.
 2. **New → Web Service** → connect the public repository `Fall1ar/Omni-Hub` → branch `main`.
