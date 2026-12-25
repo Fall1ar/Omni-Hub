@@ -69,6 +69,24 @@ curl -s -X POST https://api.render.com/v1/services \
 
 Check it: `curl https://<domain>/health` → `{"status":"ok"}`, and `/docs` opens the API reference.
 
+### Redeploy after the old service was removed
+
+If the previous `omni-hub` web service on Render was deleted, create it again with
+[scripts/deploy-render.sh](scripts/deploy-render.sh) (it creates the service when no
+`RENDER_SERVICE_ID` is given, waits for the deploy to go live, then checks `/health`,
+`/api/stats` and `/mcp`):
+
+```bash
+RENDER_API_KEY=<your-render-api-key> \
+NEON_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@HOST/omni_hub?sslmode=require' \
+RENDER_OWNER_ID=<render-workspace-id> \
+./scripts/deploy-render.sh
+```
+
+`RENDER_OWNER_ID` is the workspace ID from your Render dashboard (the part of the URL
+after `dashboard.render.com/`). To redeploy an existing service instead of creating a
+new one, pass `RENDER_SERVICE_ID=<srv-...>` and `RENDER_OWNER_ID` becomes unnecessary.
+
 ### Hugging Face Spaces
 
 1. Create a Space: <https://huggingface.co/new-space> → SDK **Docker**, hardware CPU basic (free).
