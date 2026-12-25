@@ -8,10 +8,12 @@ into an MCP endpoint that any AI client can connect to.
 
 - **A PostgreSQL database.** [Neon](https://neon.tech) has a free tier, no card, and gives
   you a pooled connection string in about two minutes.
-- **A host that builds a Dockerfile and gives you a public domain.** The recommended
-  option is [Oracle Cloud Always Free](https://www.oracle.com/cloud/free/): an Ampere A1
-  ARM VM with no sleep and no monthly fee. Render free and Hugging Face Spaces also work
-  but go to sleep after inactivity, so they suit a demo rather than an always-on marketplace.
+- **A host that builds a Dockerfile and gives you a public domain.** [Fly.io](https://fly.io)
+  is the recommended host: it runs this Docker image as-is, gives you a public URL and a
+  custom domain, and its free plan needs no payment (a small welcome credit covers the
+  first days, then the machine sleeps when the credit runs out).
+  Render free and Hugging Face Spaces also work but go to sleep after inactivity, so they
+  suit a demo rather than an always-on marketplace.
   (Koyeb is no longer the recommendation: Mistral AI bought the company in February 2026,
   so the platform is being folded into Mistral Compute.)
 
@@ -32,26 +34,41 @@ into an MCP endpoint that any AI client can connect to.
 The image runs `alembic upgrade head` before starting uvicorn, so the schema is created
 on the first boot. No separate migration job is needed.
 
-### Oracle Cloud Always Free (recommended)
+### Fly.io (recommended, free plan)
 
-Oracle's Always Free tier includes Ampere A1 ARM capacity (up to 4 OCPU / 24 GB) and a
-small AMD VM, with no sleep and no monthly fee. This is the recommended host for the Hub:
-one Docker container, a stable public URL and a custom domain, with no platform-level
-sleep that would interrupt an always-on marketplace.
+Fly runs this Docker image as-is and gives it a public URL plus a custom domain. The free
+plan starts with a small welcome credit and needs no payment to try it; when the credit is
+spent the machine stops (or moves to the paid plan). The app is a single container on port
+`8000`, so there is nothing else to provision.
 
-1. Create a free-tier account, then create an Ampere A1 instance (Ubuntu, 2 OCPU / 1 GB is enough for the Hub).
-2. Install Docker, clone `Fall1ar/Omni-Hub`, and run `docker compose up -d --build` (it starts the API and PostgreSQL).
-3. Open ports 80/443 in the VCN security list and put Caddy or nginx in front for TLS and a custom domain.
-4. Point `DATABASE_URL` at the bundled PostgreSQL or at Neon; the Dockerfile already runs `alembic upgrade head` before uvicorn.
+1. Install the CLI and log in:
+   ```bash
+   curl -L https://fly.io/install.sh | sh
+   flyctl auth login
+   ```
+2. From the repository root create the app and `fly.toml`:
+   ```bash
+   flyctl launch --dockerfile Dockerfile --no-deploy
+   ```
+3. Set the database secret:
+   ```bash
+   flyctl secrets set DATABASE_URL='postgresql+psycopg://USER:PASSWORD@HOST/omni_hub?sslmode=require'
+   ```
+4. Deploy and watch it come up:
+   ```bash
+   flyctl deploy
+   flyctl status
+   ```
+5. Open the printed `https://<app>.fly.dev` URL and check `/health` returns `{"status":"ok"}`,
+   then `/api/stats` and `/mcp`. Add a custom domain in the Fly dashboard if you want one.
 
-Check it: `curl https://<your-domain>/health` → `{"status":"ok"}`, and `/docs` opens the API reference.
+`fly.toml` from `flyctl launch` is enough for this image: it must keep `internal_port = 8000`,
+use `Dockerfile`, and include a health check on `/health`. Set `min_machines_running = 0`
+(and let it scale to zero) if you want the free machine to sleep when there is no traffic;
+set `min_machines_running = 1` only if you accept that it stays billed.
 
-Caveat: Oracle capacity for A1 instances is sometimes unavailable, and you own patching,
-backups and the web server. Keep a backup of the PostgreSQL volume.
-
-**If the instance is gone**, create a new Ampere A1 instance, install Docker, clone the
-repo, and run `docker compose up -d --build` again, then reopen 80/443 in the VCN
-security list and re-point Caddy or nginx.
+Caveat: the free plan is a credit, not an unlimited always-on box. For a marketplace that
+must be reachable at any moment, plan on a paid machine or on Oracle Always Free.
 
 ### Render (alternative)
 
@@ -94,6 +111,18 @@ without traffic, and managed PostgreSQL requires Hobby ($5/month). Fine for a de
 for a marketplace that must be reachable at any moment.
 
 The image, the `DATABASE_URL` variable and port `8000` are the same across all of them.
+### Free plan behavior you should expect
+
+The Fly free plan is a small credit, not an unlimited always-on box:
+
+- The machine stops when the credit is spent (and `min_machines_running = 0` lets it
+  scale to zero when nobody calls it), so the first request after idle may take a few
+  seconds.
+- You keep the app and its settings; no payment is needed to start, but the plan does
+  not include always-on billing-free uptime forever.
+- If you need a marketplace that must answer at any moment, either pay for a small
+  always-on machine or move to Oracle Cloud Always Free (a real VM with no sleep).
+
 ## 3. Fill the registry
 
 The registry starts empty. Import plugins from a local folder (for example the
