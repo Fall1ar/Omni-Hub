@@ -346,6 +346,12 @@ if (HUB) {
       var desc = document.createElement("p");
       desc.textContent = p.description || "";
       el.appendChild(head); el.appendChild(desc);
+      var link = document.createElement("a");
+      link.className = "plugin-link";
+      link.href = HUB + "/api/plugins/" + encodeURIComponent(p.name) + "/download";
+      link.setAttribute("download", p.name);
+      link.textContent = "Скачать";
+      el.appendChild(link);
       box.appendChild(el);
     });
     document.getElementById("regSub").textContent = "Живые данные из " + HUB;

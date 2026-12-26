@@ -482,6 +482,25 @@ def test_download_returns_manifest_only_zip(
         assert archive.testzip() is None
 
 
+def test_download_serves_stored_package_files(
+    client_with_db: TestClient, db_session: Session, tmp_path: Path
+) -> None:
+    plugin_dir = tmp_path / "sample_plugin"
+    _write_manifest(plugin_dir, version="1.0.0")
+    (plugin_dir / "main.py").write_text("def main():\n    return 1\n", encoding="utf-8")
+    (plugin_dir / "ui_schema.json").write_text('{"fields": []}', encoding="utf-8")
+    assert import_plugins(db_session, tmp_path) == 1
+
+    response = client_with_db.get("/api/plugins/sample_plugin/download")
+
+    assert response.status_code == 200
+    with ZipFile(BytesIO(response.content)) as archive:
+        assert archive.testzip() is None
+        assert set(archive.namelist()) == {"manifest.json", "main.py", "ui_schema.json"}
+        assert json.loads(archive.read("manifest.json"))["version"] == "1.0.0"
+        assert archive.read("main.py").decode("utf-8") == "def main():\n    return 1\n"
+
+
 def test_download_uses_version_with_greatest_id_and_preserves_manifest_shape(
     client_with_db: TestClient, db_session: Session, tmp_path: Path
 ) -> None:

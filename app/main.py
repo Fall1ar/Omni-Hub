@@ -185,11 +185,14 @@ def get_plugin_version(
 def download_plugin(
     name: str, db: Annotated[Session, Depends(db_session_or_503)]
 ) -> StreamingResponse:
-    """Download the last-added stored manifest as a small, manifest-only ZIP archive.
+    """Download the plugin archive for the last-added stored version.
 
-    The selected version is the row with the greatest ``PluginVersion.id``. This
-    reflects insertion order in the database; it is not a semver or release-date
-    comparison and does not promise the latest upstream release.
+    Hubs that were given a plugins directory store the real ZIP of that directory in
+    ``PluginVersion.package``; hubs that only fetched a manifest fall back to a ZIP
+    containing just ``manifest.json``. The selected version is the row with the
+    greatest ``PluginVersion.id``. This reflects insertion order in the database;
+    it is not a semver or release-date comparison and does not promise the latest
+    upstream release.
     """
     plugin = db.scalar(select(Plugin).where(Plugin.name == name))
     if plugin is None:
@@ -204,13 +207,16 @@ def download_plugin(
     if version is None:
         raise HTTPException(status_code=404, detail=f"У плагина '{name}' нет версий")
 
-    archive = BytesIO()
-    with ZipFile(archive, mode="w", compression=ZIP_DEFLATED) as zip_file:
-        zip_file.writestr(
-            "manifest.json",
-            json.dumps(version.manifest_raw, ensure_ascii=False, indent=2) + "\n",
-        )
-    archive.seek(0)
+    if version.package is not None:
+        archive = BytesIO(version.package)
+    else:
+        archive = BytesIO()
+        with ZipFile(archive, mode="w", compression=ZIP_DEFLATED) as zip_file:
+            zip_file.writestr(
+                "manifest.json",
+                json.dumps(version.manifest_raw, ensure_ascii=False, indent=2) + "\n",
+            )
+        archive.seek(0)
 
     # Keep the legacy filename ASCII and safe for all header values.
     safe_name = "".join(

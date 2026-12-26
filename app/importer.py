@@ -2,6 +2,7 @@
 
 import argparse
 import http.client
+import io
 import json
 import logging
 from functools import lru_cache
@@ -10,6 +11,7 @@ from typing import Any, cast
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from jsonschema import Draft202012Validator, ValidationError  # type: ignore[import-untyped]
 from sqlalchemy import select
@@ -108,7 +110,28 @@ def _manifest_paths(plugins_dir: Path) -> list[Path]:
     return paths
 
 
-def _store_manifest(db: Session, manifest: dict[str, Any]) -> int:
+EXCLUDED_PARTS = {"__pycache__", ".venv", "node_modules", "downloads", "data"}
+EXCLUDED_SUFFIXES = {".pyc", ".pyo"}
+
+
+def _package_bytes(plugin_root: Path) -> bytes:
+    """Zip a plugin directory so the Hub can serve the real package, not just the manifest."""
+    buffer = io.BytesIO()
+    with ZipFile(buffer, mode="w", compression=ZIP_DEFLATED) as archive:
+        for path in sorted(plugin_root.rglob("*")):
+            if not path.is_file():
+                continue
+            if any(part in EXCLUDED_PARTS for part in path.relative_to(plugin_root).parts):
+                continue
+            if path.suffix in EXCLUDED_SUFFIXES:
+                continue
+            archive.write(path, path.relative_to(plugin_root).as_posix())
+    return buffer.getvalue()
+
+
+def _store_manifest(
+    db: Session, manifest: dict[str, Any], package: bytes | None = None
+) -> int:
     name = manifest["name"]
     plugin = db.scalar(select(Plugin).where(Plugin.name == name))
     if plugin is None:
@@ -141,6 +164,7 @@ def _store_manifest(db: Session, manifest: dict[str, Any]) -> int:
                 python=manifest.get("python", ""),
                 ui_schema=manifest.get("ui_schema"),
                 manifest_raw=manifest,
+                package=package,
             )
         )
         return 1
@@ -149,6 +173,7 @@ def _store_manifest(db: Session, manifest: dict[str, Any]) -> int:
     version.python = manifest.get("python", "")
     version.ui_schema = manifest.get("ui_schema")
     version.manifest_raw = manifest
+    version.package = package
     return 0
 
 
@@ -156,7 +181,9 @@ def import_plugins(db: Session, plugins_dir: Path) -> int:
     imported_versions = 0
     try:
         for manifest_path in _manifest_paths(plugins_dir):
-            imported_versions += _store_manifest(db, parse_manifest(manifest_path))
+            manifest = parse_manifest(manifest_path)
+            package = _package_bytes(manifest_path.parent)
+            imported_versions += _store_manifest(db, manifest, package)
         db.commit()
     except Exception:
         db.rollback()

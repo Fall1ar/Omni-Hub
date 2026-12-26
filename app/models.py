@@ -11,6 +11,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -80,6 +81,7 @@ class PluginVersion(Base):
         JSON
     )
     manifest_raw: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    package: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     plugin: Mapped[Plugin] = relationship(back_populates="versions")
