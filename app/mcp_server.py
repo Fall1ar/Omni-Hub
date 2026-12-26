@@ -160,7 +160,7 @@ def build_server() -> MCPServer:
             "плагина с версиями и точками входа, hub_stats — счётчики реестра, "
             "list_collections — готовые подборки плагинов."
         ),
-        version="0.1.0",
+        version="0.2.0",
     )
     server.add_tool(search_plugins, name="search_plugins", title="Поиск плагинов", description=SEARCH_PLUGINS)
     server.add_tool(get_plugin, name="get_plugin", title="Карточка плагина", description=GET_PLUGIN)

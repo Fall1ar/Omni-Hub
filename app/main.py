@@ -270,7 +270,7 @@ def create_app() -> FastAPI:
 
     application = FastAPI(
         title="Omni Hub",
-        version="0.1.0",
+        version="0.2.0",
         description="HTTP-реестр плагинов Omni для поиска, просмотра манифестов и версий.",
         lifespan=lifespan,
     )
